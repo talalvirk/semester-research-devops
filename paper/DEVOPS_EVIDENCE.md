@@ -51,11 +51,21 @@ wildfire-ml-service-1   wildfire/ml-service:v1.0.0   "uvicorn app.main:ap…"   
 ## B3. Continuous integration
 | Workflow | Run # / date | Status | Tests (count) | Notes |
 |---|---|---|---|---|
-| backend-ci.yml | | | PHPUnit: , PHPStan level: | |
-| frontend-ci.yml | | | unit: , lint: | |
-| integration-e2e.yml | | | E2E checks: | deploy gated: yes/no |
+| backend-ci.yml | #1, 2026-12-20 16:17 UTC (main, 9f660af) | success | PHPUnit step passed (24 tests locally), PHPStan level: 8 | composer validate, php -l, PHPStan, PHPUnit, artifact upload |
+| frontend-ci.yml | #1, 2026-12-20 16:17 UTC (main, 9f660af) | success | Vitest step passed (16 tests locally), lint passed | npm ci, angular-eslint, tsc, Vitest, production build, artifact |
+| ml-ci.yml (optional) | #1, 2026-12-20 16:17 UTC (main, 9f660af) | success | pytest | |
+| integration-e2e.yml | #1, 2026-12-20 16:17 UTC (main, 9f660af) | job `e2e`: success; job `deploy`: failure | E2E: run_e2e.py step passed (23 checks locally) | deploy gated: yes (`needs: e2e`). Run #1 deploy failed at "Check deployment secrets" because EC2 secrets were not yet configured (expected). |
 
 ## B4. AWS EC2
+- From the setup script output (2026-12-20): region **ap-south-1 (Mumbai)** (apt mirror `ap-south-1.ec2.archive.ubuntu.com`); Ubuntu release codename `resolute` (26.04); Docker Engine 5:29.10.2, docker-compose-plugin 5.8.1, buildx 0.39.1 from the official Docker apt repo; 4 GiB swap file added.
+- First deployment with `docker compose up -d --build` on EC2: `[+] Building 56.1s (53/53) FINISHED`; ml-service Healthy 8.3s, backend Healthy 12.4s, frontend Started 12.5s.
+- `docker compose ps` on EC2 right after start:
+```
+NAME                    IMAGE                        COMMAND                  SERVICE      CREATED          STATUS                                     PORTS
+wildfire-backend-1      wildfire/backend:v1.0.0      "docker-php-entrypoi…"   backend      13 seconds ago   Up 5 seconds (healthy)                     127.0.0.1:8080->80/tcp
+wildfire-frontend-1     wildfire/frontend:v1.0.0     "/docker-entrypoint.…"   frontend     13 seconds ago   Up Less than a second (health: starting)   0.0.0.0:80->80/tcp, [::]:80->80/tcp
+wildfire-ml-service-1   wildfire/ml-service:v1.0.0   "uvicorn app.main:ap…"   ml-service   14 seconds ago   Up 12 seconds (healthy)                    8000/tcp
+```
 - Instance type / region / OS / vCPU / RAM:
 - Security Group inbound rules:
 - Public IP or URL:
@@ -63,11 +73,23 @@ wildfire-ml-service-1   wildfire/ml-service:v1.0.0   "uvicorn app.main:ap…"   
 - Optional measurements (`curl -w "%{time_total}"`, `docker stats`):
 
 ## B5. Ansible
+- Local pre-test (2026-12-20, Windows Docker Desktop; control node = `docker:cli` container with ansible-core 2.22.1 + community.docker 5.4.1, Docker socket mounted). This is a rehearsal; the EC2 run below is the reported evidence.
+```
+RUN 1
+wildfire-backend-1         : ok=5    changed=1    unreachable=0    failed=0    skipped=1    rescued=0    ignored=0
+wildfire-frontend-1        : ok=5    changed=1    unreachable=0    failed=0    skipped=1    rescued=0    ignored=0
+wildfire-ml-service-1      : ok=5    changed=1    unreachable=0    failed=0    skipped=1    rescued=0    ignored=0
+RUN 2
+wildfire-backend-1         : ok=5    changed=0    unreachable=0    failed=0    skipped=1    rescued=0    ignored=0
+wildfire-frontend-1        : ok=5    changed=0    unreachable=0    failed=0    skipped=1    rescued=0    ignored=0
+wildfire-ml-service-1      : ok=5    changed=0    unreachable=0    failed=0    skipped=1    rescued=0    ignored=0
+```
+  Verified versions in the Debian containers: curl 8.14.1, htop 3.4.1, net-tools 2.10.
 - Control node:
 - Inventory targets:
 - First run recap (ok/changed/failed):
 - Second run recap (ok/changed/failed):
 
 ## B6. Repository
-- URL:
-- Default branch / branches:
+- URL: https://github.com/talalvirk/semester-research-devops
+- Default branch / branches: main (default), develop, feature/backend-php, feature/frontend-angular, feature/docker-compose, feature/ci-pipelines, feature/ec2-deploy; develop merged to main via pull request #1 (merge commit 9f660af)
