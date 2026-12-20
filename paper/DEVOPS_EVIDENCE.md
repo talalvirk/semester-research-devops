@@ -71,7 +71,13 @@ wildfire-ml-service-1   wildfire/ml-service:v1.0.0   "uvicorn app.main:ap…"   
 ```
 - Instance type / region / OS / vCPU / RAM:
 - Security Group inbound rules:
-- Public IP or URL:
+- Public IP or URL: http://43.204.238.18 (Elastic IP not allocated; the public IPv4 changes if the instance is stopped)
+- External checks from a client in Pakistan (2026-12-20 17:00 UTC, `curl -w "%{time_total}"`):
+  - `GET /` HTTP 200 in 0.136 s, 0.132 s, 0.315 s
+  - `GET /api/health` HTTP 200 in 0.173 s, 0.318 s, 0.311 s; body: `{"status":"ok","service":"backend-php","version":"v1.0.0","php":"8.3.38","checks":{"database":{"status":"ok"},"ml_service":{"status":"ok","model_version":"1.0.0"},"catalog":{"status":"ok","buildings":300}}}`
+  - Ports 8080 (backend, loopback-bound) and 8000 (ML service, not published) are not reachable from the internet (connection failed).
+  - Full E2E suite against the public URL: `python e2e/run_e2e.py --base-url http://43.204.238.18` gave `E2E summary: 22/22 checks passed` (the 23rd check, host port 8000 closed, only applies when run on the Docker host).
+- Automated redeploy: integration-e2e run #4 deploy job (SSH from GitHub Actions) passed, see B3.
 - Screenshots saved (file names):
 - Optional measurements (`curl -w "%{time_total}"`, `docker stats`):
 
