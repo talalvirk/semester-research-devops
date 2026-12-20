@@ -9,7 +9,7 @@ These are the files behind the manuscript's Reproducibility and Data availabilit
 | `predictions/<EXP>_test_predictions.csv` | Per-record test-set predictions for E1, E2, E3d, E1n and E2n (`IDs`, `y_true`, `y_pred`, `p_damage`) |
 | `export_summary.json` | Library versions of the export session, and accuracy/AUC recomputed from the exported files |
 | `notebooks/` | The Colab notebook(s) used for the experiments (`.ipynb`) |
-| `colab_export_cell.py` | The cell used to export the files above from the Colab session |
+| `colab_export_cell.py` | Self-contained Colab cell that rebuilds the split, spatial cells/folds and the five experiments from the CSV and exports the files above |
 | `check_export.py` | Checks the exported files against the paper (split sizes 69,854/29,938; accuracy and AUC per experiment) |
 
 ## Check
