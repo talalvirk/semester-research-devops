@@ -1,0 +1,103 @@
+<a routerLink="/history" class="back">← Prediction history</a>
+
+@if (error()) {
+  <p class="alert error" role="alert">{{ error() }}</p>
+}
+
+@if (prediction(); as p) {
+  <header class="page-head">
+    <div>
+      <h1>Prediction #{{ p.id }}</h1>
+      <p class="muted">
+        @if (p.building_id) {
+          Catalog building <a [routerLink]="['/buildings', p.building_id]">{{ p.building_id }}</a>
+        } @else {
+          Manual input
+        }
+        · model {{ p.model_version }} · {{ p.created_at | date: 'medium' }}
+      </p>
+    </div>
+  </header>
+
+  <section class="card result" [class]="'band-' + band()">
+    <div class="prob">
+      <span class="prob-value" data-testid="probability">{{ p.probability_damage | percent: '1.0-1' }}</span>
+      <span class="prob-label">probability of damage</span>
+    </div>
+    <div class="verdict">
+      <span class="pill" [class]="'pill-' + band()">{{ p.predicted_label }}</span>
+      <span class="muted small">decision threshold {{ p.threshold ?? 0.5 }}</span>
+    </div>
+    <div class="meter" role="img" [attr.aria-label]="'Probability ' + (p.probability_damage | percent: '1.0-1')">
+      <div class="meter-fill" [style.width.%]="p.probability_damage * 100"></div>
+    </div>
+  </section>
+
+  <p class="disclaimer" role="note"><strong>Disclaimer.</strong> {{ p.disclaimer }}</p>
+
+  <div class="grid-two">
+    <section class="card">
+      <h2>Engineered wind features</h2>
+      <p class="muted small">Computed by the ML service from the raw inputs WD = {{ p.inputs['WD'] }}° (from {{ windFrom() }}), WS10m = {{ p.inputs['WS10m'] }} m/s and Aspect = {{ p.inputs['Aspect'] }}.</p>
+      <dl class="kv">
+        <dt>Wind_U <span class="unit">(eastward, m/s)</span></dt>
+        <dd>{{ p.engineered_features?.Wind_U ?? '—' }}</dd>
+        <dt>Wind_V <span class="unit">(northward, m/s)</span></dt>
+        <dd>{{ p.engineered_features?.Wind_V ?? '—' }}</dd>
+        <dt>Wind–slope alignment <span class="unit">(cos)</span></dt>
+        <dd>{{ p.engineered_features?.Wind_Slope_Alignment ?? 'n/a (flat terrain)' }}</dd>
+      </dl>
+    </section>
+
+    <section class="card">
+      <h2>Top contributions</h2>
+      <p class="muted small">{{ p.explanation_method }}</p>
+      <ul class="contrib">
+        @for (c of p.top_contributions; track c.feature) {
+          <li>
+            <span class="c-name">{{ c.feature }}</span>
+            <span class="c-bar" [class.neg]="c.delta_vs_median < 0">
+              <span [style.width.%]="barWidth(c.delta_vs_median, maxAbs())"></span>
+            </span>
+            <span class="c-val num">{{ c.delta_vs_median > 0 ? '+' : '' }}{{ c.delta_vs_median | number: '1.3-3' }}</span>
+          </li>
+        }
+      </ul>
+    </section>
+  </div>
+
+  <section class="card verify">
+    <h2>Verification</h2>
+    @if (p.verification.verified) {
+      <p>
+        Observed outcome:
+        <strong>{{ p.verification.observed_damage === 1 ? 'damage' : 'no damage' }}</strong>
+        @if (p.verification.observed_damage_class) {
+          <span class="muted">({{ p.verification.observed_damage_class }})</span>
+        }
+        ·
+        @if (p.verification.is_correct) {
+          <span class="pill pill-ok">prediction correct</span>
+        } @else {
+          <span class="pill pill-high">prediction incorrect</span>
+        }
+      </p>
+    } @else if (p.source === 'catalog') {
+      <p class="muted">This building has a recorded inspection outcome. Verifying compares it with the prediction.</p>
+      <button class="btn primary" (click)="verify()" [disabled]="verifying()">{{ verifying() ? 'Verifying…' : 'Verify against recorded outcome' }}</button>
+    } @else {
+      <p class="muted">Enter the observed outcome for this manual input.</p>
+      <div class="inline">
+        <label for="observed">Observed</label>
+        <select id="observed" [(ngModel)]="observed">
+          <option value="">Choose…</option>
+          <option value="1">Damage</option>
+          <option value="0">No damage</option>
+        </select>
+        <button class="btn primary" (click)="verify()" [disabled]="verifying()">Verify</button>
+      </div>
+    }
+  </section>
+} @else if (!error()) {
+  <p class="muted">Loading…</p>
+}

@@ -1,0 +1,74 @@
+<header class="page-head">
+  <div>
+    <h1>Building catalog</h1>
+    <p class="muted">300 held-out test buildings from CAL FIRE damage inspections. Their recorded outcome stays hidden until you verify a prediction.</p>
+  </div>
+  <a class="btn" routerLink="/predict">Manual prediction</a>
+</header>
+
+<form class="filters card" (ngSubmit)="applyFilters()">
+  <div>
+    <label for="search">Building ID</label>
+    <input id="search" name="search" [(ngModel)]="search" placeholder="e.g. 31" />
+  </div>
+  <div>
+    <label for="cbfrMin">CBFR min</label>
+    <input id="cbfrMin" name="cbfrMin" type="number" step="0.1" [(ngModel)]="cbfrMin" />
+  </div>
+  <div>
+    <label for="cbfrMax">CBFR max</label>
+    <input id="cbfrMax" name="cbfrMax" type="number" step="0.1" [(ngModel)]="cbfrMax" />
+  </div>
+  <div>
+    <label for="flat">Terrain</label>
+    <select id="flat" name="flat" [(ngModel)]="flat">
+      <option value="">All</option>
+      <option value="1">Flat (Aspect −1)</option>
+      <option value="0">Sloped</option>
+    </select>
+  </div>
+  <div class="filter-actions">
+    <button type="submit" class="btn primary">Apply</button>
+    <button type="button" class="btn ghost" (click)="reset()">Reset</button>
+  </div>
+</form>
+
+@if (error()) {
+  <p class="alert error" role="alert">{{ error() }}</p>
+}
+
+@if (data(); as d) {
+  <p class="muted small">{{ d.total }} buildings · page {{ d.page }} of {{ d.pages }}</p>
+  <div class="table-wrap card">
+    <table>
+      <thead>
+        <tr>
+          <th>ID</th><th class="num">Latitude</th><th class="num">Longitude</th>
+          <th class="num">CBFR</th><th class="num">Wind (m/s)</th><th class="num">Wind from (°)</th><th class="num">Aspect</th><th></th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (b of d.items; track b.id) {
+          <tr>
+            <td><a [routerLink]="['/buildings', b.id]">{{ b.id }}</a></td>
+            <td class="num">{{ b.latitude | number: '1.3-3' }}</td>
+            <td class="num">{{ b.longitude | number: '1.3-3' }}</td>
+            <td class="num">{{ b.features['CBFR'] | number: '1.2-2' }}</td>
+            <td class="num">{{ b.features['WS10m'] | number: '1.1-1' }}</td>
+            <td class="num">{{ b.features['WD'] }}</td>
+            <td class="num">{{ b.features['Aspect'] === -1 ? 'flat' : b.features['Aspect'] }}</td>
+            <td><a class="btn small" [routerLink]="['/buildings', b.id]">Open</a></td>
+          </tr>
+        } @empty {
+          <tr><td colspan="8" class="muted">No buildings match these filters.</td></tr>
+        }
+      </tbody>
+    </table>
+  </div>
+  <nav class="pager" aria-label="Pagination">
+    <button class="btn ghost" (click)="go(d.page - 1)" [disabled]="d.page <= 1 || loading()">← Previous</button>
+    <button class="btn ghost" (click)="go(d.page + 1)" [disabled]="d.page >= d.pages || loading()">Next →</button>
+  </nav>
+} @else if (loading()) {
+  <p class="muted">Loading…</p>
+}

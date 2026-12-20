@@ -1,0 +1,39 @@
+<section class="auth-card card">
+  <h1>{{ mode === 'register' ? 'Create an account' : 'Sign in' }}</h1>
+  <p class="muted">Wildfire building-damage research platform</p>
+
+  @if (expired) {
+    <p class="alert">Your session has expired. Please sign in again.</p>
+  }
+
+  <form (ngSubmit)="submit()" #f="ngForm">
+    @if (mode === 'register') {
+      <label for="name">Name</label>
+      <input id="name" name="name" [(ngModel)]="name" autocomplete="name" maxlength="100" />
+    }
+    <label for="email">Email</label>
+    <input id="email" name="email" type="email" [(ngModel)]="email" required email autocomplete="email" />
+
+    <label for="password">Password</label>
+    <input id="password" name="password" type="password" [(ngModel)]="password" required minlength="8"
+           [attr.autocomplete]="mode === 'register' ? 'new-password' : 'current-password'" />
+    @if (mode === 'register') {
+      <small class="muted">At least 8 characters.</small>
+    }
+
+    @if (error()) {
+      <p class="alert error" role="alert">{{ error() }}</p>
+    }
+    <button type="submit" class="btn primary" [disabled]="busy() || f.invalid">
+      {{ busy() ? 'Please wait…' : (mode === 'register' ? 'Register' : 'Sign in') }}
+    </button>
+  </form>
+
+  <p class="switch">
+    @if (mode === 'register') {
+      Already have an account? <a routerLink="/login">Sign in</a>
+    } @else {
+      New here? <a routerLink="/register">Create an account</a>
+    }
+  </p>
+</section>
