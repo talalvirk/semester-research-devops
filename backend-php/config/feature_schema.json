@@ -233,7 +233,7 @@
   {
     "name": "Tmin",
     "label": "Min temperature",
-    "unit": "degC",
+    "unit": "K",
     "group": "Weather",
     "min": 268.899993896484,
     "max": 303.700012207031,
@@ -244,7 +244,7 @@
   {
     "name": "Tmax",
     "label": "Max temperature",
-    "unit": "degC",
+    "unit": "K",
     "group": "Weather",
     "min": 278.899993896484,
     "max": 318.5,

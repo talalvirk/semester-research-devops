@@ -60,7 +60,7 @@ LABELS = {
     "prcp": ("Precipitation", "mm", "Weather"), "MaxRH": ("Max relative humidity", "%", "Weather"),
     "MinRH": ("Min relative humidity", "%", "Weather"), "Srad": ("Solar radiation", "W/m2", "Weather"),
     "tdmean": ("Mean dew point temperature", "degC", "Weather"),
-    "Tmin": ("Min temperature", "degC", "Weather"), "Tmax": ("Max temperature", "degC", "Weather"),
+    "Tmin": ("Min temperature", "K", "Weather"), "Tmax": ("Max temperature", "K", "Weather"),  # gridMET tmmn/tmmx are in kelvin
     "VPD": ("Vapour pressure deficit", "kPa", "Weather"),
     "WD": ("Wind direction (from, clockwise from N)", "deg", "Wind"),
     "WS10m": ("Wind speed at 10 m", "m/s", "Wind"),
