@@ -1,0 +1,45 @@
+<header class="page-head">
+  <div>
+    <h1>Verification statistics</h1>
+    <p class="muted">Accuracy of verified predictions only. These are a handful of interactive checks, not a model evaluation. For the model's held-out metrics, see the research results.</p>
+  </div>
+</header>
+
+@if (error()) {
+  <p class="alert error" role="alert">{{ error() }}</p>
+}
+
+@if (stats(); as s) {
+  <div class="grid-two">
+    @for (scope of scopes; track scope.key) {
+      @let b = block(s, scope.key);
+      <section class="card">
+        <h2>{{ scope.title }}</h2>
+        <div class="tiles">
+          <div class="tile"><span class="tile-v">{{ b.total }}</span><span class="tile-l">predictions</span></div>
+          <div class="tile"><span class="tile-v">{{ b.verified }}</span><span class="tile-l">verified</span></div>
+          <div class="tile"><span class="tile-v">{{ b.accuracy === null ? '—' : (b.accuracy | percent: '1.0-1') }}</span><span class="tile-l">accuracy</span></div>
+        </div>
+        <table class="confusion" aria-label="Confusion matrix">
+          <thead><tr><th></th><th>observed damage</th><th>observed no damage</th></tr></thead>
+          <tbody>
+            <tr><th>predicted damage</th><td>{{ b.true_positive }}</td><td>{{ b.false_positive }}</td></tr>
+            <tr><th>predicted no damage</th><td>{{ b.false_negative }}</td><td>{{ b.true_negative }}</td></tr>
+          </tbody>
+        </table>
+      </section>
+    }
+  </div>
+}
+
+@if (health(); as h) {
+  <section class="card">
+    <h2>System status</h2>
+    <p>Backend {{ h.version }}: <span class="pill" [class]="h.status === 'ok' ? 'pill-ok' : 'pill-high'">{{ h.status }}</span></p>
+    <ul class="plain">
+      @for (c of h.checks | keyvalue; track c.key) {
+        <li>{{ c.key }}: {{ c.value.status }}</li>
+      }
+    </ul>
+  </section>
+}

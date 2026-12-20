@@ -1,0 +1,41 @@
+<a routerLink="/buildings" class="back">← Back to catalog</a>
+
+@if (error()) {
+  <p class="alert error" role="alert">{{ error() }}</p>
+}
+
+@if (building(); as b) {
+  <header class="page-head">
+    <div>
+      <h1>Building {{ b.id }}</h1>
+      <p class="muted">{{ b.latitude | number: '1.4-4' }}, {{ b.longitude | number: '1.4-4' }}</p>
+    </div>
+    <button class="btn primary" (click)="predict()" [disabled]="predicting()">
+      {{ predicting() ? 'Predicting…' : 'Predict damage' }}
+    </button>
+  </header>
+
+  <div class="grid-groups">
+    @for (g of groups(); track g.group) {
+      <section class="card">
+        <h2>{{ g.group }}</h2>
+        <dl class="kv">
+          @for (f of g.features; track f.name) {
+            <dt>{{ f.label }} @if (f.unit) {<span class="unit">({{ f.unit }})</span>}</dt>
+            <dd>
+              @if (b.features[f.name] === null) {
+                <span class="muted">missing</span>
+              } @else if (f.name === 'Aspect' && b.features[f.name] === -1) {
+                flat (−1)
+              } @else {
+                {{ b.features[f.name] | number: '1.0-4' }}
+              }
+            </dd>
+          }
+        </dl>
+      </section>
+    }
+  </div>
+} @else if (!error()) {
+  <p class="muted">Loading…</p>
+}

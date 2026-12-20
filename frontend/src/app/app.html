@@ -1,0 +1,27 @@
+<header class="topbar">
+  <a routerLink="/" class="brand">
+    <span class="brand-mark" aria-hidden="true"></span>
+    Wildfire Damage <span class="brand-sub">research platform</span>
+  </a>
+  @if (auth.isLoggedIn()) {
+    <nav aria-label="Main">
+      <a routerLink="/buildings" routerLinkActive="active">Catalog</a>
+      <a routerLink="/predict" routerLinkActive="active">Manual prediction</a>
+      <a routerLink="/history" routerLinkActive="active">History</a>
+      <a routerLink="/stats" routerLinkActive="active">Stats</a>
+    </nav>
+    <div class="who">
+      <span class="muted small">{{ auth.user()?.email }}</span>
+      <button class="btn ghost small" (click)="logout()">Sign out</button>
+    </div>
+  }
+</header>
+
+<main class="container">
+  <router-outlet />
+</main>
+
+<footer class="footer muted small">
+  Random Forest estimate of building damage from CAL FIRE DINS records (2013–2024), extending Bar, Li &amp; Banerjee, <em>Science Advances</em> 12, eaed4197 (2026).
+  This is a research tool and not emergency guidance.
+</footer>

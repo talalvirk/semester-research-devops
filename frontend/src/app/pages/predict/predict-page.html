@@ -1,0 +1,43 @@
+<header class="page-head">
+  <div>
+    <h1>Manual prediction</h1>
+    <p class="muted">Enter the 27 raw inputs. Fields start at the training median and only accept values within the range seen in training.
+      Wind direction (WD) is the direction the wind blows <em>from</em>, in degrees clockwise from north. Use Aspect −1 for flat terrain.</p>
+  </div>
+</header>
+
+@if (groups().length) {
+  <form [formGroup]="form" (ngSubmit)="submit()">
+    <div class="grid-groups">
+      @for (g of groups(); track g.group) {
+        <fieldset class="card">
+          <legend>{{ g.group }}</legend>
+          @for (f of g.features; track f.name) {
+            <div class="field">
+              <label [for]="'f-' + f.name">{{ f.label }} @if (f.unit) {<span class="unit">({{ f.unit }})</span>}</label>
+              <input [id]="'f-' + f.name" type="number" [formControlName]="f.name"
+                     [step]="f.integer ? 1 : 'any'" [min]="f.min" [max]="f.max"
+                     [attr.aria-invalid]="invalid(f.name)" />
+              <small class="muted">{{ f.min }} – {{ f.max }}{{ f.nullable ? ' · may be empty' : '' }}</small>
+              @if (invalid(f.name)) {
+                <small class="field-error">Value must be between {{ f.min }} and {{ f.max }}.</small>
+              }
+            </div>
+          }
+        </fieldset>
+      }
+    </div>
+
+    @if (error()) {
+      <p class="alert error" role="alert">{{ error() }}</p>
+    }
+    <div class="form-actions">
+      <button type="button" class="btn ghost" (click)="resetToMedians()">Reset to medians</button>
+      <button type="submit" class="btn primary" [disabled]="busy()">{{ busy() ? 'Predicting…' : 'Predict damage' }}</button>
+    </div>
+  </form>
+} @else if (error()) {
+  <p class="alert error" role="alert">{{ error() }}</p>
+} @else {
+  <p class="muted">Loading feature schema…</p>
+}

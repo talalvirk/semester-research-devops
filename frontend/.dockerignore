@@ -1,0 +1,10 @@
+node_modules/
+dist/
+.angular/
+coverage/
+.vscode/
+.env
+.env.*
+*.log
+Dockerfile
+.dockerignore
