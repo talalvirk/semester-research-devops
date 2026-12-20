@@ -1,0 +1,34 @@
+# Secrets / env
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+id_rsa*
+
+# PHP
+backend-php/vendor/
+backend-php/var/
+backend-php/.phpunit.cache/
+backend-php/.phpunit.result.cache
+*.sqlite
+*.sqlite3
+
+# Node / Angular
+frontend/node_modules/
+frontend/dist/
+frontend/.angular/
+frontend/coverage/
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+venv/
+.venv/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

@@ -1,0 +1,275 @@
+% manuscript.tex
+% Prepared with the structure of the official AAAS "Science-family journals" LaTeX
+% template (science_template.tex; used by Science Advances). To build on Overleaf:
+% create a project from that official template, then replace its .tex with this file
+% and add references.bib and figures/. The template supplies scicite.sty and
+% sciencemag.bst.
+
+\documentclass[12pt]{article}
+
+% Science uses Times font.
+\IfFileExists{newtxtext.sty}{\usepackage{newtxtext,newtxmath}}{\usepackage{mathptmx}}
+\usepackage{graphicx}
+\usepackage[letterpaper,margin=1in]{geometry}
+\usepackage{scicite}
+\usepackage{url}
+
+\linespread{1.5}
+\frenchspacing
+
+% Abstract without heading (as in the template)
+\renewenvironment{abstract}{\quotation}{\endquotation}
+
+\def\scititle{
+Wind-aware features and spatial validation of wildfire building-damage prediction in California
+}
+\title{\bfseries \boldmath \scititle}
+
+\author{
+[Author Name]$^{1\ast}$\\
+\small$^{1}$[Department, Institution, City, Country].\\
+\small$^\ast$Corresponding author. Email: [email].
+}
+
+\date{}
+
+\newcommand{\WU}{\mathrm{Wind\_U}}
+\newcommand{\WV}{\mathrm{Wind\_V}}
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract} \bfseries \boldmath
+Machine-learning models of wildfire building damage commonly use raw wind direction, wind speed and terrain aspect as separate predictors, although fire spread depends on wind as a vector and on how wind aligns with slope. Using 99,792 post-fire inspection records from California, we tested whether replacing these raw variables with wind vector components and a wind--slope alignment index improves Random Forest damage classification. Source conventions were verified (gridMET wind-from direction; LANDFIRE downslope aspect). Under an identical random split, the engineered set matched the raw set (accuracy 93.18\% vs 93.08\%; McNemar $p = 0.064$); ablation showed no single engineered feature mattered, and the alignment index ranked 23rd of 27 by permutation importance. Spatial block cross-validation reduced accuracy to about 67\%, with models beating a majority-class baseline in only 3 of 5 folds and 10 of 23 grid cells. Physically motivated encoding did not add predictive value at daily 4-km wind resolution; transfer across fires remains the main limitation.
+\end{abstract}
+
+\noindent\textbf{Teaser:} Wind vector and wind--slope features match, but do not beat, raw wind variables; spatial validation exposes the real limit.
+
+% ---------------------------------------------------------------------------
+\section*{Introduction}
+
+Wildfire losses in California's wildland--urban interface have motivated data-driven models that relate post-fire building damage to building, terrain, vegetation and weather characteristics. Bar, Li and Banerjee recently assembled more than 100,000 CAL FIRE Damage Inspection (DINS) records from 2013--2024, linked them to topographic, ecosystem, human-footprint and daily weather variables, introduced a Composite Building Flammability Rating (CBFR), and trained Random Forest (RF) classifiers that reached 88\% accuracy under a 200-m spatial dead-zone and 68\% $\pm$ 17\% under 1$^\circ$ leave-one-grid-out cross-validation \cite{bar2026explaining,calfire2025dins}. Wind direction was among the variables they ranked as important. Related machine-learning work on structure loss has often relied on reconstructed fire exposure and omitted fire weather \cite{zamanialaei2025fire}.
+
+In that work, as in many tabular wildfire models, wind direction (WD), wind speed (WS10m) and terrain aspect enter as separate scalar predictors. This representation has two known weaknesses. First, direction is circular: 1$^\circ$ and 359$^\circ$ are almost the same direction but are numerically far apart. Second, fire-behaviour theory treats wind and slope as interacting directional influences. Rothermel's surface spread model scales the no-wind, no-slope spread rate by wind and slope factors \cite{rothermel1972}, and Viegas analysed how wind and slope effects are vectored on a flame front \cite{viegas2004slope}. Encoding wind as orthogonal components is routine in data-driven wind and fire work \cite{huot2022nextday}, so the encoding itself is not new. What has not been established is whether such physically motivated representations improve damage prediction on the DINS-based dataset, and whether any improvement survives validation that respects spatial dependence.
+
+Spatial dependence matters because random train/test splits place neighbouring, near-identical records on both sides of the split and can make models look far better than they are in new areas \cite{roberts2017cv,ploton2020spatial}. A fair evaluation of a feature representation therefore needs identical splits, a paired statistical test, ablation, and spatially blocked validation.
+
+This study makes the following contributions: (i) it verifies the source conventions for wind direction and aspect and derives wind vector components and a wind--slope alignment index from them; (ii) it compares raw and engineered representations under one leakage-safe protocol with paired significance testing and per-feature ablation; (iii) it repeats the comparison with spatial block cross-validation, judged against a majority-class baseline, and without the CBFR variable; and (iv) it reports the outcome honestly, including a null result for the engineered features and a quantified limit on geographic transfer. A second task, regression of observed fire travel distance from time-stamped perimeters, was planned but is reported as future work because it requires a separate dataset (see Discussion).
+
+% ---------------------------------------------------------------------------
+\section*{Results}
+
+\subsection*{Dataset and verified conventions}
+
+The supplied CSV contains 100,228 records and 33 columns (the base paper reports 100,230). We excluded the 436 records labelled ``Inaccessible'', whose outcome was never observed but which are coded as damaged in the binary target, leaving 99,792 records: 58,897 damaged (affected, minor, major or destroyed; 59.0\%) and 40,895 undamaged. Wind direction comes from gridMET, whose daily variable \texttt{th} is the direction the wind blows from, in degrees clockwise from north \cite{abatzoglou2013gridmet}. Aspect comes from LANDFIRE, which defines it as the downslope azimuth and codes flat cells (slope $\le 2^\circ$) as $-1$ \cite{landfire2020aspect}. The data agree with this exactly: all 20,693 records with aspect $-1$ have slopes of 0--2$^\circ$, every other record has a slope of at least 3$^\circ$, and no record has the value 360.
+
+\subsection*{Engineered features}
+
+From WD (degrees, ``from'') and WS10m (m\,s$^{-1}$) we computed the components of the vector along which the air moves,
+\begin{equation}
+\WU = -\,\mathrm{WS10m}\,\sin(\mathrm{WD}), \qquad \WV = -\,\mathrm{WS10m}\,\cos(\mathrm{WD}),
+\end{equation}
+and, for non-flat cells, the wind--slope alignment index
+\begin{equation}
+A = \cos\!\big( [(\mathrm{WD} + 180) \bmod 360] - \mathrm{Aspect} \big),
+\end{equation}
+which equals $+1$ when wind blows downslope, $-1$ when it blows upslope (the configuration known to accelerate spread) and 0 for cross-slope wind (Fig.~1). $A$ is undefined, and left missing, for the 20,568 flat records retained. The engineered set (E2) replaces WD, WS10m and Aspect in the raw set (E1); both contain 27 predictors and share the other 24 exactly.
+
+\subsection*{Random-split comparison}
+
+On one stratified 70/30 split (69,854 training and 29,938 test records), with identical RF settings, E1 reached 93.08\% accuracy and ROC-AUC 0.9815, and E2 reached 93.18\% and 0.9816 (Table~1). The models disagreed on 263 test buildings: E1 alone was correct on 116 and E2 alone on 147 (exact McNemar $p = 0.064$). Paired bootstrap 95\% intervals were $[+0.0000, +0.0021]$ for the accuracy difference and $[-0.0001, +0.0002]$ for the AUC difference. The difference is therefore not statistically significant at the 5\% level.
+
+\subsection*{Ablation}
+
+Removing any single engineered feature from E2 changed accuracy by at most $\pm$0.04 percentage points and AUC by at most 0.0002 (Fig.~2). Removing the alignment index slightly raised accuracy (+0.04 points) and slightly lowered AUC ($-0.0002$). Removing all three wind and aspect features (E3d) produced the largest change, still small: $-0.06$ points accuracy and $-0.0007$ AUC.
+
+\subsection*{Spatial block cross-validation}
+
+Assigning whole 1$^\circ$ grid cells (37 in total) to five folds, so that no cell appeared in both training and testing, reduced mean accuracy to 0.671 $\pm$ 0.112 (E1) and 0.669 $\pm$ 0.108 (E2); mean AUC was 0.684 and 0.653 (Table~2, Fig.~3). Because the damaged share varied from 0.39 to 0.79 across folds, we compared each fold with the accuracy of always predicting the commoner class (Fig.~4). E1 and E2 exceeded this baseline in 3 of 5 folds, one of them by only 0.2 points. E2 had higher accuracy than E1 in 2 of 5 folds. Removing all wind and aspect inputs (E3d) lowered mean accuracy to 0.600, but this came almost entirely from fold~1 (0.779 to 0.402), while in fold~5 E3d was 6.4 points better than E2. Per grid cell, E1 beat the majority baseline in 10 of the 23 cells with at least 500 buildings (Fig.~5). The largest failures were systematic: in cell 118$^\circ$W 33$^\circ$N, 24\% of buildings were damaged but E1's accuracy was 23\%, meaning it predicted damage almost everywhere; in cell 123$^\circ$W 40$^\circ$N, the reverse occurred.
+
+\subsection*{Comparison without CBFR}
+
+Because CBFR dominated the models and its weights were calibrated by the original authors on damage labels from a 30\% sample of the same records \cite{bar2026explaining}, we repeated the comparison without it. Under the random split, accuracy fell to 89.92\% (E1n) and 89.90\% (E2n), with AUC 0.9606 and 0.9603 (McNemar: 162 vs 154 discordant, $p = 0.69$). Under spatial block cross-validation, mean accuracy was 0.637 $\pm$ 0.101 and 0.642 $\pm$ 0.098 and mean AUC 0.626 and 0.644; E2n had the higher AUC in only 2 of 5 folds, and most of its mean advantage came from a single fold (AUC 0.743 vs 0.646).
+
+\subsection*{Which variables the models use}
+
+Held-out permutation importance (5,000 test buildings, 5 repeats, ROC-AUC) ranked CBFR first in both models (mean AUC drop 0.088), about six times the next variable, mean dew point temperature (Fig.~6). Wind information was used to a similar degree in both: WS10m (0.0100) and WD (0.0063) in E1, Wind\_U (0.0068) and Wind\_V (0.0052) in E2. Aspect (0.0005, rank 21) and the alignment index (0.0003, rank 23) contributed almost nothing.
+
+% ---------------------------------------------------------------------------
+\section*{Discussion}
+
+The main finding is a well-controlled null result. Replacing raw wind direction, speed and aspect with wind vector components and a wind--slope alignment index neither improved nor degraded RF damage prediction, under a random split, under spatial block cross-validation, or without the dominant CBFR variable. The permutation importances explain why: both representations deliver about the same wind information to the model, and an RF can partition a circular variable with several splits, so the discontinuity at 0$^\circ$/360$^\circ$ costs little.
+
+The alignment index failed for a physically plausible reason. The wind input is a daily mean on a roughly 4-km grid, whereas aspect is a 30-m terrain attribute, and most buildings in the dataset sit on gentle slopes (median about 7$^\circ$, with 21\% flat). A daily, kilometre-scale wind direction cannot describe how wind interacted with a specific hillside at the time a building ignited. The theory behind the feature \cite{rothermel1972,viegas2004slope} concerns the instantaneous wind at the flame front; testing it properly requires hourly or downscaled wind and fire-arrival times.
+
+The spatial results matter more than the feature comparison. Random-split accuracy (93\%) overstated performance in unseen areas (67\%) by about 26 points, consistent with warnings about spatially structured data \cite{roberts2017cv,ploton2020spatial} and with the base paper's own spatial results \cite{bar2026explaining}. More importantly, much of the remaining spatial accuracy is not skill: models failed to beat a majority-class baseline in 2 of 5 folds and 13 of 23 grid cells. The dominant error is a shift in the overall damage rate between fires. Some fires destroyed most inspected buildings in an area and others spared most of them, and the static covariates do not capture what made a fire more destructive, such as fire intensity, structure-to-structure spread, suppression, or the hour-scale weather on the day. Field studies of the 2018 Camp Fire found that distance to the nearest destroyed structure and the number of structures destroyed nearby were among the strongest predictors of survival \cite{knapp2021camp}, and analyses combining DINS with defensible-space data point the same way \cite{troy2022camp}. Neither type of information is available in this dataset. Daily wind, by contrast, appears to act partly as a marker of which fire event or weather regime a record belongs to: removing it collapsed accuracy in one fold but improved it in another.
+
+\subsection*{Limitations}
+
+Results come from one dataset and one model family. The 436 inaccessible records were excluded, a choice that differs from the source coding. CBFR was calibrated by the original authors on labels from a sample of the same records, which may inflate absolute performance; this affects E1 and E2 equally, and the no-CBFR comparison removes it. The spatial validation used five folds of whole 1$^\circ$ cells rather than the base paper's leave-one-grid-out design, to keep computation feasible; with five folds, no fold-level significance test can reach the 5\% level. The research models used 500 trees (300 in spatial cross-validation) without hyperparameter tuning or resampling. Permutation importance understates correlated predictors \cite{strobl2007bias}.
+
+\subsection*{Future work: fire travel-distance regression}
+
+The original plan included a second model predicting the distance a fire front advances over a fixed horizon. The DINS-based dataset contains no time-stamped perimeters, so a valid target cannot be built from it, and creating one from building coordinates or wind speed would not measure fire spread. This task requires a separate progression dataset, for example repeated perimeters or remotely sensed active-fire data such as the Next Day Wildfire Spread benchmark \cite{huot2022nextday}, a precisely defined target, and incident-level hold-out validation. It is left for future work and is not part of the results reported here.
+
+% ---------------------------------------------------------------------------
+\section*{Materials and Methods}
+
+\subsection*{Data}
+Records come from the CAL FIRE DINS database as compiled by Bar \emph{et al.} \cite{bar2026explaining,calfire2025dins}, with 24 shared predictors (elevation, slope, terrain ruggedness, vegetation cover, height and type, WUI area, building density, building-to-forest and building-to-grass/shrub ratios, forest and grass/shrub area, road length, fine-to-woody fuel ratio PFTk9, CBFR, build year, precipitation, maximum and minimum relative humidity, solar radiation, mean dew point, minimum and maximum temperature, and vapour pressure deficit) plus WD, WS10m and Aspect. The target, Damage01, is 1 for affected, minor, major or destroyed and 0 for no damage. The categorical Damage field (from which the target is derived), record IDs, fire names (mostly placeholders) and coordinates were excluded from the predictors; coordinates were kept only to define spatial folds. PFTk9 is missing for 2,482 records.
+
+\subsection*{Models and protocol}
+All models were scikit-learn pipelines of median imputation followed by an RF classifier \cite{breiman2001rf} (500 trees, \texttt{class\_weight=balanced\_subsample}, random state 42). Because the imputer sits inside the pipeline, medians were learned from training data only. In E1, Aspect $=-1$ was set to missing before imputation. One stratified 70/30 split was created once and reused for every experiment (E1, E2, ablations E3a--E3d, and the no-CBFR variants). No resampling and no tuning on test data were used. Metrics were accuracy, balanced accuracy, precision, recall and F1 for the damaged class, ROC-AUC and average precision, at a 0.5 threshold.
+
+\subsection*{Statistical comparison}
+Paired predictions were compared with the exact McNemar test on discordant pairs, which has acceptable type~I error when each algorithm is trained once \cite{dietterich1998tests}, and with 2,000 paired bootstrap resamples of the test set for 95\% percentile intervals of the accuracy and AUC differences.
+
+\subsection*{Spatial block cross-validation}
+Each record was assigned to the 1$^\circ$ $\times$ 1$^\circ$ cell containing it (37 cells). \texttt{GroupKFold} assigned cells to five folds, with the two largest cells (29,292 and 22,957 records) each forming a fold. Models (300 trees, otherwise identical) were refitted in each fold, and every fold was checked to have no cell in both training and test sets. Out-of-fold probabilities were stored for per-fold and per-cell evaluation against the majority-class baseline, max($p$, $1-p$), where $p$ is the damaged share.
+
+\subsection*{Permutation importance}
+For the random-split E1 and E2 models, each predictor was permuted in a fixed random sample of 5,000 test records (5 repeats) and the drop in ROC-AUC recorded. Held-out permutation importance was preferred over impurity importance, which is biased toward variables with many distinct values \cite{strobl2007bias}.
+
+\subsection*{Software}
+Python 3.13.18, scikit-learn 1.6.1, pandas 2.2.3, NumPy 2.4.6 and SciPy, run in Google Colab. The split, configuration, per-record predictions and all metric tables were saved and are provided with the code.
+
+% ---------------------------------------------------------------------------
+\section*{System Architecture, DevOps Pipeline \& Reproducibility}
+
+% =====================================================================
+% SKELETON -- to be completed after the application is built and deployed.
+% Replace every bracketed item with measured, verifiable evidence.
+% Do not insert numbers that were not observed.
+% =====================================================================
+
+\subsection*{Application architecture}
+The research model is served through a three-tier containerised application. An Angular frontend communicates over REST with a PHP backend, which validates requests, manages users, records and prediction history, and calls an internal Python (FastAPI) inference service over a private Docker bridge network. The inference service loads the serialised scikit-learn pipeline and computes Wind\_U, Wind\_V and the wind--slope alignment index from raw user inputs using the same code as the research pipeline. The deployment model is a smaller forest (200 trees, minimum leaf size 3) trained on the same split; its held-out accuracy is 0.926 and ROC-AUC 0.980 (scikit-learn 1.9.1). [ARCHITECTURE DIAGRAM: figure to be added.]
+
+\subsection*{Containerisation}
+[TO BE COMPLETED: Dockerfiles for frontend, PHP backend and ML service; \texttt{.dockerignore} contents; semantic image tags (e.g.\ v1.0.0, latest); \texttt{compose.yaml} services, custom bridge network, environment variables via \texttt{.env}; single-command start \texttt{docker compose up -d --build} and \texttt{docker compose ps} output.]
+
+\subsection*{Continuous integration}
+[TO BE COMPLETED: \texttt{backend-ci.yml} (PHP set-up, \texttt{composer install}, \texttt{php -l}, PHPStan, PHPUnit, artifact archive); \texttt{frontend-ci.yml} (Node set-up, \texttt{npm ci}, lint, unit tests, production build); \texttt{integration-e2e.yml} (Compose start-up, end-to-end tests of register $\rightarrow$ login $\rightarrow$ predict $\rightarrow$ history $\rightarrow$ verify, deployment gate). Report run IDs and pass status.]
+
+\subsection*{Cloud deployment}
+[TO BE COMPLETED: AWS EC2 instance type, region, OS, vCPU/memory, Security Group inbound rules (22, 80, 443 only; ML service not exposed), public URL/IP, measured response times and resource use.]
+
+\subsection*{Configuration management}
+[TO BE COMPLETED: Ansible inventory targeting running containers via \texttt{community.docker.docker}, idempotent \texttt{install\_monitoring.yml}, output of first and second runs showing changed/ok counts.]
+
+\subsection*{Reproducibility}
+The dataset, preprocessing script, data dictionary, experiment configuration (seed 42, split file, feature lists, library versions), per-record predictions and the training script for the deployed model are stored in the project repository [REPOSITORY URL].
+
+% ---------------------------------------------------------------------------
+\clearpage
+
+\section*{Figures and Tables}
+
+\begin{figure}[!ht]
+\centering
+\includegraphics[width=\textwidth]{figures/fig_alignment_concept.pdf}
+\caption{\textbf{Wind--slope alignment index.} The wind travel direction, $(\mathrm{WD}+180) \bmod 360$ from gridMET's wind-from direction, is compared with LANDFIRE's downslope aspect; the index is the cosine of the angle between them.}
+\end{figure}
+
+\begin{figure}[!ht]
+\centering
+\includegraphics[width=0.6\textwidth]{figures/fig_ablation.pdf}
+\caption{\textbf{Ablation of engineered features (random split).} Change in accuracy (percentage points) and ROC-AUC ($\times$100) relative to the full E2 model when features are removed.}
+\end{figure}
+
+\begin{figure}[!ht]
+\centering
+\includegraphics[width=\textwidth]{figures/fig_random_vs_spatial.pdf}
+\caption{\textbf{Random split versus spatial block cross-validation.} Left: one stratified 70/30 split. Right: mean $\pm$ SD over five folds of whole 1$^\circ$ grid cells. E3d excludes all wind and aspect inputs.}
+\end{figure}
+
+\begin{figure}[!ht]
+\centering
+\includegraphics[width=\textwidth]{figures/fig_spatial_folds.pdf}
+\caption{\textbf{Spatial fold accuracy against a majority-class baseline.} Dashed lines show the accuracy of always predicting the commoner class in each fold.}
+\end{figure}
+
+\begin{figure}[!ht]
+\centering
+\includegraphics[width=0.6\textwidth]{figures/fig_grid_skill.pdf}
+\caption{\textbf{Skill by 1$^\circ$ grid cell.} E1 out-of-fold accuracy minus the majority-class baseline for the 23 cells with at least 500 buildings; $n$ is the number of buildings.}
+\end{figure}
+
+\begin{figure}[!ht]
+\centering
+\includegraphics[width=\textwidth]{figures/fig_permutation_importance.pdf}
+\caption{\textbf{Held-out permutation importance.} Mean drop in ROC-AUC over 5 repeats on 5,000 test buildings for the twelve highest-ranked predictors of each model.}
+\end{figure}
+
+\begin{table}[!ht]
+\centering
+\caption{\textbf{Random-split performance (test $n$ = 29,938).} E1: raw wind and aspect; E2: engineered features; ``n'': CBFR removed. Damage-class precision, recall and F1.}
+\begin{tabular}{lcccccc}
+\hline
+Model & Accuracy & Bal.\ acc. & Precision & Recall & F1 & ROC-AUC \\
+\hline
+E1  & 0.9308 & 0.9309 & 0.9515 & 0.9301 & 0.9407 & 0.9815 \\
+E2  & 0.9318 & 0.9319 & 0.9522 & 0.9312 & 0.9416 & 0.9816 \\
+E1n & 0.8992 & 0.8962 & 0.9160 & 0.9130 & 0.9145 & 0.9606 \\
+E2n & 0.8990 & 0.8958 & 0.9155 & 0.9131 & 0.9143 & 0.9603 \\
+\hline
+\end{tabular}
+\end{table}
+
+\begin{table}[!ht]
+\centering
+\caption{\textbf{Spatial block 5-fold cross-validation (mean $\pm$ SD across folds).}}
+\begin{tabular}{lccc}
+\hline
+Model & Accuracy & Balanced accuracy & ROC-AUC \\
+\hline
+E1  & 0.671 $\pm$ 0.112 & 0.615 $\pm$ 0.089 & 0.684 $\pm$ 0.125 \\
+E2  & 0.669 $\pm$ 0.108 & 0.614 $\pm$ 0.088 & 0.653 $\pm$ 0.147 \\
+E3d & 0.600 $\pm$ 0.141 & 0.583 $\pm$ 0.137 & 0.641 $\pm$ 0.186 \\
+E1n & 0.637 $\pm$ 0.101 & 0.579 $\pm$ 0.066 & 0.626 $\pm$ 0.100 \\
+E2n & 0.642 $\pm$ 0.098 & 0.582 $\pm$ 0.067 & 0.644 $\pm$ 0.113 \\
+\hline
+\end{tabular}
+\end{table}
+
+\clearpage
+
+\bibliography{references}
+\bibliographystyle{sciencemag}
+
+\section*{Acknowledgments}
+\paragraph*{Funding:} [None / funding source.]
+\paragraph*{Author contributions:} [Author Name] designed the study, performed the analysis and wrote the manuscript.
+\paragraph*{Competing interests:} The author declares no competing interests.
+\paragraph*{Data and materials availability:} The CalDINS-derived dataset is from Bar \emph{et al.} \cite{bar2026explaining}. Code, configuration, split indices, per-record predictions and figures are available at [REPOSITORY URL].
+
+\subsection*{Supplementary materials}
+Table S1
+
+\clearpage
+\renewcommand{\thetable}{S\arabic{table}}
+\setcounter{table}{0}
+
+\begin{center}
+\section*{Supplementary Materials for\\ \scititle}
+[Author Name]
+\end{center}
+
+\begin{table}[!ht]
+\centering
+\caption{\textbf{Per-fold spatial results.} Majority: accuracy of always predicting the commoner class.}
+\begin{tabular}{cccccccc}
+\hline
+Fold & $n$ & Damaged share & Majority & Acc.\ E1 & Acc.\ E2 & AUC E1 & AUC E2 \\
+\hline
+1 & 29,292 & 0.794 & 0.794 & 0.779 & 0.774 & 0.621 & 0.498 \\
+2 & 22,957 & 0.655 & 0.655 & 0.789 & 0.780 & 0.867 & 0.855 \\
+3 & 15,869 & 0.387 & 0.614 & 0.615 & 0.621 & 0.640 & 0.613 \\
+4 & 15,835 & 0.488 & 0.512 & 0.646 & 0.647 & 0.745 & 0.752 \\
+5 & 15,839 & 0.425 & 0.575 & 0.527 & 0.525 & 0.545 & 0.549 \\
+\hline
+\end{tabular}
+\end{table}
+
+\end{document}
