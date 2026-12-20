@@ -69,7 +69,23 @@ wildfire-backend-1      wildfire/backend:v1.0.0      "docker-php-entrypoi…"   
 wildfire-frontend-1     wildfire/frontend:v1.0.0     "/docker-entrypoint.…"   frontend     13 seconds ago   Up Less than a second (health: starting)   0.0.0.0:80->80/tcp, [::]:80->80/tcp
 wildfire-ml-service-1   wildfire/ml-service:v1.0.0   "uvicorn app.main:ap…"   ml-service   14 seconds ago   Up 12 seconds (healthy)                    8000/tcp
 ```
-- Instance type / region / OS / vCPU / RAM:
+- Instance type / region / OS / vCPU / RAM (instance metadata + OS commands on EC2, 2026-12-20): **c7i-flex.large / ap-south-1 / Ubuntu 26.04.1 LTS / 2 vCPU / 3.7 GiB** (`free -h`: total 3.7Gi, used 1.0Gi, available 2.7Gi); root disk `/dev/root 19G, 11G used, 8.0G free (57%)`.
+- `docker compose ps` on EC2 (after the automated redeploy; IMAGE shows image IDs because the deploy rebuild re-pointed the tags):
+```
+NAME                    SERVICE      CREATED          STATUS                    PORTS
+wildfire-backend-1      backend      46 minutes ago   Up 46 minutes (healthy)   127.0.0.1:8080->80/tcp
+wildfire-frontend-1     frontend     46 minutes ago   Up 45 minutes (healthy)   0.0.0.0:80->80/tcp, [::]:80->80/tcp
+wildfire-ml-service-1   ml-service   46 minutes ago   Up 46 minutes (healthy)   8000/tcp
+```
+- On-host latency, 5x `curl -w "%{time_total}" http://localhost/api/health`: 0.009175, 0.008597, 0.008301, 0.008263, 0.008369 s.
+- `docker stats --no-stream`:
+```
+NAME                    CPU %     MEM USAGE / LIMIT
+wildfire-frontend-1     0.00%     11.03MiB / 3.722GiB
+wildfire-backend-1      5.19%     37.71MiB / 3.722GiB
+wildfire-ml-service-1   0.16%     356.8MiB / 3.722GiB
+```
+- Security Group inbound rules: SSH 22 (0.0.0.0/0, needed by GitHub-hosted runners for deploy; key-pair auth only), HTTP 80 (0.0.0.0/0), HTTPS 443 (0.0.0.0/0). The HTTP rule was initially missing (browser timeout) and was added; the site loaded afterwards.
 - Security Group inbound rules:
 - Public IP or URL: http://43.204.238.18 (Elastic IP not allocated; the public IPv4 changes if the instance is stopped)
 - External checks from a client in Pakistan (2026-12-20 17:00 UTC, `curl -w "%{time_total}"`):

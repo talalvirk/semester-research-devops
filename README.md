@@ -121,11 +121,11 @@ Screenshots: `docs/screenshots/ci-backend-green.png`, `ci-frontend-green.png`, `
 
 ## 5. AWS EC2 and Ansible proof
 
-**EC2:** Ubuntu 26.04 in region ap-south-1 (Mumbai), with Docker Engine 29.10.2 and Compose plugin 5.8.1 from Docker's apt repository, plus 4 GiB swap. It was set up once with [`deploy/ec2-setup.sh`](deploy/ec2-setup.sh); later deployments are automatic through `integration-e2e`.
+**EC2:** `c7i-flex.large` (2 vCPU, 3.7 GiB RAM, 19 GB disk), Ubuntu 26.04.1 LTS, region ap-south-1 (Mumbai), with Docker Engine 29.10.2 and Compose plugin 5.8.1 from Docker's apt repository, plus 4 GiB swap. It was set up once with [`deploy/ec2-setup.sh`](deploy/ec2-setup.sh); later deployments are automatic through `integration-e2e`.
 
 **Security Group (inbound):** 22/tcp SSH, 80/tcp HTTP, 443/tcp HTTPS. The backend is bound to `127.0.0.1:8080`, and the ML service has no host port. An external check confirmed both are unreachable from the internet. SSH is open to `0.0.0.0/0` so that GitHub-hosted runners can deploy; authentication is by key pair only.
 
-**Live checks from outside** (2026-12-20): `GET /` and `GET /api/health` returned HTTP 200 in 0.13–0.32 s. `e2e/run_e2e.py --base-url http://43.204.238.18` gave **22/22 checks passed**.
+**Live checks** (2026-12-20): from outside, `GET /` and `GET /api/health` returned HTTP 200 in 0.13–0.32 s. `e2e/run_e2e.py --base-url http://43.204.238.18` gave **22/22 checks passed**. On the host, `/api/health` answered in 8–9 ms. `docker stats` memory use: frontend 11 MiB, backend 38 MiB, ml-service 357 MiB.
 
 Screenshots: `docs/screenshots/ec2-instance.png`, `ec2-security-group.png`, `live-login.png`, `live-prediction.png`, `live-api-health.png`.
 
