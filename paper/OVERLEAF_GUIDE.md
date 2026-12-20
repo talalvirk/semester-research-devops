@@ -21,15 +21,8 @@
 | Percent / underscore | `\%` / `\_` (a bare `%` starts a comment) |
 | Code or file name | `\texttt{compose.yaml}` |
 
-## 4. Add the architecture figure
-Paste this before `\clearpage` in the "Figures and Tables" part, and mention it in the text as "Fig.~7":
-```latex
-\begin{figure}[!ht]
-\centering
-\includegraphics[width=\textwidth]{figures/architecture.pdf}
-\caption{\textbf{System architecture.} Angular frontend, PHP REST API and internal Python ML service on a private Docker bridge network.}
-\end{figure}
-```
+## 4. Architecture figure (already done)
+`manuscript.tex` already includes `figures/architecture.pdf` as **Fig. 7** (in "Figures and Tables") and cites it in "Application architecture". Just make sure `architecture.pdf` is uploaded into `figures/`.
 
 ## 5. Final checks and export
 - Ctrl+F for `[`: no placeholders should remain.

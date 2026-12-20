@@ -137,26 +137,22 @@ Python 3.13.18, scikit-learn 1.6.1, pandas 2.2.3, NumPy 2.4.6 and SciPy, run in 
 % ---------------------------------------------------------------------------
 \section*{System Architecture, DevOps Pipeline \& Reproducibility}
 
-% =====================================================================
-% SKELETON -- to be completed after the application is built and deployed.
-% Replace every bracketed item with measured, verifiable evidence.
-% Do not insert numbers that were not observed.
-% =====================================================================
+% Filled from paper/DEVOPS_EVIDENCE.md (observed outputs only).
 
 \subsection*{Application architecture}
-The research model is served through a three-tier containerised application. An Angular frontend communicates over REST with a PHP backend, which validates requests, manages users, records and prediction history, and calls an internal Python (FastAPI) inference service over a private Docker bridge network. The inference service loads the serialised scikit-learn pipeline and computes Wind\_U, Wind\_V and the wind--slope alignment index from raw user inputs using the same code as the research pipeline. The deployment model is a smaller forest (200 trees, minimum leaf size 3) trained on the same split; its held-out accuracy is 0.926 and ROC-AUC 0.980 (scikit-learn 1.9.1). [ARCHITECTURE DIAGRAM: figure to be added.]
+The research model is served through a three-tier containerised application. An Angular frontend communicates over REST with a PHP backend, which validates requests, manages users, records and prediction history, and calls an internal Python (FastAPI) inference service over a private Docker bridge network. The inference service loads the serialised scikit-learn pipeline and computes Wind\_U, Wind\_V and the wind--slope alignment index from raw user inputs using the same code as the research pipeline. The deployment model is a smaller forest (200 trees, minimum leaf size 3) trained on the same split; its held-out accuracy is 0.926 and ROC-AUC 0.980 (scikit-learn 1.9.1). Fig.~7 shows the deployed system; it is generated from the Compose file used in production. The PHP application exposes 13 REST endpoints under \texttt{/api}: health and model information, the feature schema, registration, login and profile, a paginated and filterable catalogue of the 300 held-out test buildings used by the interface, creation and listing of predictions, verification of a prediction against the recorded inspection outcome, and verification statistics. Passwords are hashed and bearer tokens are stored only as SHA-256 digests. Each of the 27 raw inputs is checked against the range observed in the training data before the inference service is called, and the recorded outcome of a catalogue building is withheld until its prediction is verified.
 
 \subsection*{Containerisation}
-[TO BE COMPLETED: Dockerfiles for frontend, PHP backend and ML service; \texttt{.dockerignore} contents; semantic image tags (e.g.\ v1.0.0, latest); \texttt{compose.yaml} services, custom bridge network, environment variables via \texttt{.env}; single-command start \texttt{docker compose up -d --build} and \texttt{docker compose ps} output.]
+Each tier has its own Dockerfile and \texttt{.dockerignore}. The Angular application is compiled in a \texttt{node:24-alpine} build stage and served by \texttt{nginx:1.29-alpine}, which also forwards \texttt{/api/} requests to the backend so that the browser talks to a single origin. The backend installs its production Composer dependencies in a \texttt{composer:2} stage and runs on \texttt{php:8.3-apache}. The inference service runs on \texttt{python:3.13-slim} as a non-root user. The \texttt{.dockerignore} files exclude \texttt{vendor/}, \texttt{node\_modules/}, build caches, tests and \texttt{.env}. All three images are tagged \texttt{v1.0.0} and \texttt{latest} (93.2, 713 and 800\,MB for frontend, backend and inference service). \texttt{compose.yaml} places the services on a user-defined bridge network (\texttt{wildfire-net}), stores the SQLite database in a named volume, defines a health check for every service and orders start-up with \texttt{depends\_on: condition: service\_healthy} (inference service, then backend, then frontend). Runtime settings (internal service token, allowed CORS origins, ports, image tag and decision threshold) are read from an untracked \texttt{.env} file documented by \texttt{.env.example}. Only the frontend publishes a public port (80); the backend is bound to the host's loopback interface and the inference service publishes no port. A single \texttt{docker compose up -d --build} built and started the stack, and \texttt{docker compose ps} reported all three containers healthy (Table~S2).
 
 \subsection*{Continuous integration}
-[TO BE COMPLETED: \texttt{backend-ci.yml} (PHP set-up, \texttt{composer install}, \texttt{php -l}, PHPStan, PHPUnit, artifact archive); \texttt{frontend-ci.yml} (Node set-up, \texttt{npm ci}, lint, unit tests, production build); \texttt{integration-e2e.yml} (Compose start-up, end-to-end tests of register $\rightarrow$ login $\rightarrow$ predict $\rightarrow$ history $\rightarrow$ verify, deployment gate). Report run IDs and pass status.]
+The repository is a monorepo with \texttt{main}, \texttt{develop} and \texttt{feature/*} branches and four GitHub Actions workflows. \texttt{backend-ci.yml} and \texttt{frontend-ci.yml} (and \texttt{ml-ci.yml} for the inference service) are restricted by path filters to changes in their own directory, so a failure in one tier is reported without triggering or marking the others. \texttt{backend-ci} sets up PHP 8.3, validates and installs Composer dependencies, runs \texttt{php -l} on every source file, PHPStan at level 8 and PHPUnit, and archives the JUnit report and a production build as artifacts. The PHPUnit suite has 24 tests (370 assertions) covering the schema validation, catalogue, routing and every endpoint, with the inference client replaced by a fake behind an interface. \texttt{frontend-ci} sets up Node.js 24 and runs \texttt{npm ci}, angular-eslint, a TypeScript check, 16 Vitest unit tests and a production build (initial bundle 306\,kB, about 83\,kB compressed), whose output is archived. \texttt{integration-e2e.yml} builds and starts the full Compose stack on the runner, waits for all health checks and runs 23 end-to-end checks through the public entry point: registration, duplicate and wrong-password rejection, login, profile, catalogue listing, filtering and detail, prediction for a catalogue building and for manual inputs, rejection of an out-of-range input, history, verification of both kinds of prediction, statistics, a CORS preflight, and confirmation that the inference port is closed. Its \texttt{deploy} job declares \texttt{needs: e2e} and runs only on pushes to \texttt{main}, so deployment is blocked whenever any end-to-end check fails. On 20 December 2026 the first runs of \texttt{backend-ci}, \texttt{frontend-ci} and \texttt{ml-ci} succeeded. In \texttt{integration-e2e} run \#1 the end-to-end job passed and the deploy job stopped at its secret check, because server credentials had not yet been configured. Run \#4, on the merge commit to \texttt{main}, passed the end-to-end job (75\,s) and then deployed to the server (13\,s).
 
 \subsection*{Cloud deployment}
-[TO BE COMPLETED: AWS EC2 instance type, region, OS, vCPU/memory, Security Group inbound rules (22, 80, 443 only; ML service not exposed), public URL/IP, measured response times and resource use.]
+The stack runs on an Amazon EC2 [EC2-SPECS] instance in region ap-south-1 (Mumbai) with Ubuntu 26.04, Docker Engine 29.10.2 and the Compose plugin 5.8.1, prepared once by a bootstrap script that installs Docker from its official repository, adds 4\,GiB of swap, clones the repository and creates \texttt{.env} with a random internal token. The first build and start on the instance took 56\,s. The Security Group admits only TCP 22 (SSH), 80 (HTTP) and 443 (HTTPS); SSH is open to all addresses so that GitHub-hosted runners can deploy, and access is by key pair only (a self-hosted runner or an address allow-list would narrow this). The application is public at \url{http://43.204.238.18}. From a client in Pakistan, the home page and \texttt{/api/health} returned HTTP 200 in 0.13--0.32\,s, the backend (8080) and inference (8000) ports were unreachable, and the end-to-end suite run against the public address passed all 22 checks that apply from outside the host. [EC2-STATS]
 
 \subsection*{Configuration management}
-[TO BE COMPLETED: Ansible inventory targeting running containers via \texttt{community.docker.docker}, idempotent \texttt{install\_monitoring.yml}, output of first and second runs showing changed/ok counts.]
+Ansible (ansible-core 2.20.1 with \texttt{community.docker} 5.0.4) runs on the EC2 host. The inventory \texttt{ansible/inventory.ini} lists the three running containers and connects to them with \texttt{community.docker.docker}, which executes commands through \texttt{docker exec} as root. The playbook \texttt{install\_monitoring.yml} installs and verifies \texttt{curl}, \texttt{htop} and \texttt{net-tools} in every container. Because the Alpine-based frontend has no Python interpreter, it uses \texttt{raw} tasks that first detect the package manager (\texttt{apk} or \texttt{apt}), then install only the packages that are missing, and report a change only when something was installed. The first run reported \texttt{ok=5 changed=1 failed=0} for each container; the second, and two further runs, reported \texttt{ok=5 changed=0 failed=0}, confirming idempotence. Packages installed this way exist only in the running containers and are restored by re-running the playbook after a container is recreated.
 
 \subsection*{Reproducibility}
 The dataset, preprocessing script, data dictionary, experiment configuration (seed 42, split file, feature lists, library versions), per-record predictions and the training script for the deployed model are stored in the project repository [REPOSITORY URL].
@@ -202,6 +198,12 @@ The dataset, preprocessing script, data dictionary, experiment configuration (se
 \caption{\textbf{Held-out permutation importance.} Mean drop in ROC-AUC over 5 repeats on 5,000 test buildings for the twelve highest-ranked predictors of each model.}
 \end{figure}
 
+\begin{figure}[!ht]
+\centering
+\includegraphics[width=\textwidth]{figures/architecture.pdf}
+\caption{\textbf{System architecture.} The Angular frontend (nginx), PHP REST API and internal Python inference service run as Docker Compose services on a private bridge network on AWS EC2; only port 80 of the frontend is public. GitHub Actions runs path-filtered CI per tier and an end-to-end gate that must pass before deployment over SSH. Ansible configures the running containers through the Docker connection plugin.}
+\end{figure}
+
 \begin{table}[!ht]
 \centering
 \caption{\textbf{Random-split performance (test $n$ = 29,938).} E1: raw wind and aspect; E2: engineered features; ``n'': CBFR removed. Damage-class precision, recall and F1.}
@@ -245,7 +247,7 @@ E2n & 0.642 $\pm$ 0.098 & 0.582 $\pm$ 0.067 & 0.644 $\pm$ 0.113 \\
 \paragraph*{Data and materials availability:} The CalDINS-derived dataset is from Bar \emph{et al.} \cite{bar2026explaining}. Code, configuration, split indices, per-record predictions and figures are available at [REPOSITORY URL].
 
 \subsection*{Supplementary materials}
-Table S1
+Tables S1 and S2
 
 \clearpage
 \renewcommand{\thetable}{S\arabic{table}}
@@ -268,6 +270,21 @@ Fold & $n$ & Damaged share & Majority & Acc.\ E1 & Acc.\ E2 & AUC E1 & AUC E2 \\
 3 & 15,869 & 0.387 & 0.614 & 0.615 & 0.621 & 0.640 & 0.613 \\
 4 & 15,835 & 0.488 & 0.512 & 0.646 & 0.647 & 0.745 & 0.752 \\
 5 & 15,839 & 0.425 & 0.575 & 0.527 & 0.525 & 0.545 & 0.549 \\
+\hline
+\end{tabular}
+\end{table}
+
+\begin{table}[!ht]
+\centering
+\caption{\textbf{Container status after a single \texttt{docker compose up -d --build}.} Output of \texttt{docker compose ps} (Docker Engine 29.6.2, Compose 5.3.1, 20 December 2026). Only the frontend is published on a public interface.}
+\small
+\begin{tabular}{llll}
+\hline
+Container & Image & Status & Ports \\
+\hline
+wildfire-frontend-1 & wildfire/frontend:v1.0.0 & Up 40 s (healthy) & 0.0.0.0:80$\rightarrow$80/tcp \\
+wildfire-backend-1 & wildfire/backend:v1.0.0 & Up 45 s (healthy) & 127.0.0.1:8080$\rightarrow$80/tcp \\
+wildfire-ml-service-1 & wildfire/ml-service:v1.0.0 & Up 54 s (healthy) & 8000/tcp (internal) \\
 \hline
 \end{tabular}
 \end{table}
