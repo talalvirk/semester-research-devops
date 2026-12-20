@@ -94,10 +94,25 @@ wildfire-frontend-1        : ok=5    changed=0    unreachable=0    failed=0    s
 wildfire-ml-service-1      : ok=5    changed=0    unreachable=0    failed=0    skipped=1    rescued=0    ignored=0
 ```
   Verified versions in the Debian containers: curl 8.14.1, htop 3.4.1, net-tools 2.10.
-- Control node:
-- Inventory targets:
-- First run recap (ok/changed/failed):
-- Second run recap (ok/changed/failed):
+- Control node: the EC2 instance itself (Docker host), Ubuntu 26.04 apt packages `ansible` 13.1.0 / `ansible-core` 2.20.1, collection `community.docker` 5.0.4 (2026-12-20).
+- Inventory targets (`ansible/inventory.ini`, `ansible_connection=community.docker.docker`, `ansible_user=root`): `wildfire-frontend-1` (group frontend, apk), `wildfire-backend-1` (group backend, apt), `wildfire-ml-service-1` (group ml_service, apt); parent group `wildfire_containers`.
+- Playbook tasks (`ansible/install_monitoring.yml`, `gather_facts: false`, raw module because nginx:alpine has no Python): detect package manager; assert it matches inventory; install missing packages with apt (check `dpkg-query` first) or apk (check `apk info -e` first) with `changed_when` on actual installation; verify tools run; print versions.
+- First run recap (EC2, 2026-12-20):
+```
+PLAY RECAP *********************************************************************
+wildfire-backend-1         : ok=5    changed=1    unreachable=0    failed=0    skipped=1    rescued=0    ignored=0
+wildfire-frontend-1        : ok=5    changed=1    unreachable=0    failed=0    skipped=1    rescued=0    ignored=0
+wildfire-ml-service-1      : ok=5    changed=1    unreachable=0    failed=0    skipped=1    rescued=0    ignored=0
+```
+- Second run recap (EC2, immediately after; two further runs gave the same result):
+```
+PLAY RECAP *********************************************************************
+wildfire-backend-1         : ok=5    changed=0    unreachable=0    failed=0    skipped=1    rescued=0    ignored=0
+wildfire-frontend-1        : ok=5    changed=0    unreachable=0    failed=0    skipped=1    rescued=0    ignored=0
+wildfire-ml-service-1      : ok=5    changed=0    unreachable=0    failed=0    skipped=1    rescued=0    ignored=0
+```
+- Verified tool versions on EC2: backend and ml-service: curl 8.14.1, htop 3.4.1, net-tools 2.10 (`/usr/bin/netstat`); frontend (Alpine): curl 8.17.0, htop 3.4.1, net-tools 2.10 (`/bin/netstat`).
+- Note: packages are installed into the running containers (runtime configuration management); recreating a container from its image removes them, and re-running the playbook restores them.
 
 ## B6. Repository
 - URL: https://github.com/talalvirk/semester-research-devops
