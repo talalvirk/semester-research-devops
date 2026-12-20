@@ -1,0 +1,133 @@
+# Pipeline 3: combined quality gate. Starts the full Docker Compose stack, runs
+# E2E tests, and only if they ALL pass deploys to AWS EC2 (main branch only).
+name: integration-e2e
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main, develop]
+  workflow_dispatch:
+
+concurrency:
+  group: integration-e2e-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  e2e:
+    name: Compose stack + E2E tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Create .env for CI (random internal token)
+        run: |
+          cp .env.example .env
+          sed -i "s/^ML_SERVICE_TOKEN=.*/ML_SERVICE_TOKEN=$(openssl rand -hex 32)/" .env
+
+      - name: Validate compose.yaml
+        run: docker compose config --quiet
+
+      - name: Build and start all containers (docker compose up -d --build)
+        run: docker compose up -d --build
+
+      - name: Wait for all services to be healthy
+        run: |
+          for i in $(seq 1 60); do
+            unhealthy=$(docker compose ps --format '{{.Service}} {{.Health}}' | grep -vc ' healthy$' || true)
+            if [ "$unhealthy" = "0" ]; then echo "All services healthy"; break; fi
+            sleep 5
+          done
+          docker compose ps
+
+      - name: Run E2E tests (register, login, catalog, predict, history, verify, stats)
+        run: python3 e2e/run_e2e.py --base-url http://localhost --wait 180 --check-ml-private | tee e2e-report.txt
+
+      - name: Smoke test with curl
+        run: |
+          curl -fsS http://localhost/api/health
+          echo
+          curl -fsS -o /dev/null -w "frontend HTTP %{http_code}, %{time_total}s\n" http://localhost/
+
+      - name: Container logs (on failure)
+        if: failure()
+        run: docker compose logs --no-color --tail=200
+
+      - name: Upload E2E report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-report-${{ github.run_number }}
+          path: e2e-report.txt
+          if-no-files-found: ignore
+
+      - name: Tear down
+        if: always()
+        run: docker compose down -v
+
+  deploy:
+    name: Deploy to AWS EC2
+    needs: e2e            # deployment is blocked unless every E2E check passed
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: production
+    concurrency:
+      group: deploy-production
+      cancel-in-progress: false
+    steps:
+      - name: Check deployment secrets
+        env:
+          EC2_HOST: ${{ secrets.EC2_HOST }}
+          EC2_USER: ${{ secrets.EC2_USER }}
+          EC2_SSH_KEY: ${{ secrets.EC2_SSH_KEY }}
+        run: |
+          missing=0
+          for v in EC2_HOST EC2_USER EC2_SSH_KEY; do
+            if [ -z "${!v}" ]; then echo "::error::Secret $v is not set"; missing=1; fi
+          done
+          exit $missing
+
+      - name: Configure SSH
+        env:
+          EC2_HOST: ${{ secrets.EC2_HOST }}
+          EC2_SSH_KEY: ${{ secrets.EC2_SSH_KEY }}
+        run: |
+          mkdir -p ~/.ssh
+          printf '%s\n' "$EC2_SSH_KEY" > ~/.ssh/ec2.pem
+          chmod 600 ~/.ssh/ec2.pem
+          ssh-keyscan -H "$EC2_HOST" >> ~/.ssh/known_hosts 2>/dev/null
+
+      - name: Pull latest main and restart the stack on EC2
+        env:
+          EC2_HOST: ${{ secrets.EC2_HOST }}
+          EC2_USER: ${{ secrets.EC2_USER }}
+        run: |
+          ssh -i ~/.ssh/ec2.pem "$EC2_USER@$EC2_HOST" 'bash -s' <<'REMOTE'
+          set -euo pipefail
+          cd ~/semester-research-devops
+          test -f .env || { echo ".env missing on server"; exit 1; }
+          git fetch --prune origin
+          git checkout main
+          git reset --hard origin/main
+          docker compose up -d --build --remove-orphans
+          for i in $(seq 1 60); do
+            if curl -fsS http://localhost/api/health >/dev/null; then break; fi
+            sleep 5
+          done
+          docker compose ps
+          curl -fsS http://localhost/api/health
+          docker image prune -f >/dev/null
+          REMOTE
+
+      - name: Verify public URL
+        env:
+          EC2_HOST: ${{ secrets.EC2_HOST }}
+        run: |
+          curl -fsS --retry 10 --retry-delay 6 --retry-all-errors "http://$EC2_HOST/api/health"
+          echo
+          curl -fsS -o /dev/null -w "public frontend HTTP %{http_code}, %{time_total}s\n" "http://$EC2_HOST/"

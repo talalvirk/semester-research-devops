@@ -1,0 +1,48 @@
+<header class="page-head">
+  <div>
+    <h1>Prediction history</h1>
+    <p class="muted">Your predictions, newest first.</p>
+  </div>
+</header>
+
+@if (error()) {
+  <p class="alert error" role="alert">{{ error() }}</p>
+}
+
+@if (data(); as d) {
+  <div class="table-wrap card">
+    <table>
+      <thead>
+        <tr><th>#</th><th>Source</th><th>Building</th><th class="num">P(damage)</th><th>Prediction</th><th>Verified</th><th>Created</th></tr>
+      </thead>
+      <tbody>
+        @for (p of d.items; track p.id) {
+          <tr>
+            <td><a [routerLink]="['/predictions', p.id]">{{ p.id }}</a></td>
+            <td>{{ p.source }}</td>
+            <td>{{ p.building_id ?? '—' }}</td>
+            <td class="num">{{ p.probability_damage | percent: '1.0-1' }}</td>
+            <td>{{ p.predicted_label }}</td>
+            <td>
+              @if (p.verification.verified) {
+                <span class="pill" [class]="p.verification.is_correct ? 'pill-ok' : 'pill-high'">{{ p.verification.is_correct ? 'correct' : 'incorrect' }}</span>
+              } @else {
+                <span class="muted">not yet</span>
+              }
+            </td>
+            <td>{{ p.created_at | date: 'short' }}</td>
+          </tr>
+        } @empty {
+          <tr><td colspan="7" class="muted">No predictions yet. <a routerLink="/buildings">Pick a building</a> to start.</td></tr>
+        }
+      </tbody>
+    </table>
+  </div>
+  @if (d.pages > 1) {
+    <nav class="pager" aria-label="Pagination">
+      <button class="btn ghost" (click)="go(d.page - 1)" [disabled]="d.page <= 1">← Newer</button>
+      <span class="muted small">page {{ d.page }} of {{ d.pages }}</span>
+      <button class="btn ghost" (click)="go(d.page + 1)" [disabled]="d.page >= d.pages">Older →</button>
+    </nav>
+  }
+}
