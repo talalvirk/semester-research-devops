@@ -55,6 +55,9 @@ wildfire-ml-service-1   wildfire/ml-service:v1.0.0   "uvicorn app.main:ap…"   
 | frontend-ci.yml | #1, 2026-12-20 16:17 UTC (main, 9f660af) | success | Vitest step passed (16 tests locally), lint passed | npm ci, angular-eslint, tsc, Vitest, production build, artifact |
 | ml-ci.yml (optional) | #1, 2026-12-20 16:17 UTC (main, 9f660af) | success | pytest | |
 | integration-e2e.yml | #1, 2026-12-20 16:17 UTC (main, 9f660af) | job `e2e`: success; job `deploy`: failure | E2E: run_e2e.py step passed (23 checks locally) | deploy gated: yes (`needs: e2e`). Run #1 deploy failed at "Check deployment secrets" because EC2 secrets were not yet configured (expected). |
+| integration-e2e.yml | #2, 2026-12-20 16:54 UTC (develop, d7e25ac, push) | success | e2e job passed | deploy job not run (only on push to main) |
+| integration-e2e.yml | #3, 2026-12-20 16:54 UTC (feature/ansible, a4be84c, pull_request) | success | e2e job passed | deploy job not run (pull request) |
+| integration-e2e.yml | **#4, 2026-12-20 16:55 UTC (main, 352c1c8 = merge of PR #2, push)** | **success** | job `e2e` success (16:55:09 to 16:56:24 UTC); job `deploy` success (16:56:31 to 16:56:44 UTC) | All deploy steps passed: Check deployment secrets, Configure SSH, Pull latest main and restart the stack on EC2, Verify public URL. Secrets used: EC2_HOST, EC2_USER, EC2_SSH_KEY. |
 
 ## B4. AWS EC2
 - From the setup script output (2026-12-20): region **ap-south-1 (Mumbai)** (apt mirror `ap-south-1.ec2.archive.ubuntu.com`); Ubuntu release codename `resolute` (26.04); Docker Engine 5:29.10.2, docker-compose-plugin 5.8.1, buildx 0.39.1 from the official Docker apt repo; 4 GiB swap file added.
