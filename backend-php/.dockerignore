@@ -1,0 +1,12 @@
+vendor/
+var/
+.phpunit.cache/
+.phpunit.result.cache
+build/
+tests/
+*.sqlite
+.env
+.env.*
+.git
+Dockerfile
+.dockerignore
