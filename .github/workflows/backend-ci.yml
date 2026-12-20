@@ -1,0 +1,82 @@
+# Pipeline 1: independent PHP backend CI (runs only when backend-php/ changes)
+name: backend-ci
+
+on:
+  push:
+    branches: [main, develop, "feature/**"]
+    paths:
+      - "backend-php/**"
+      - ".github/workflows/backend-ci.yml"
+  pull_request:
+    branches: [main, develop]
+    paths:
+      - "backend-php/**"
+      - ".github/workflows/backend-ci.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: backend-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    working-directory: backend-php
+
+jobs:
+  build-test:
+    name: Lint, static analysis, tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up PHP 8.3
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.3"
+          extensions: pdo, pdo_sqlite, json, mbstring
+          tools: composer:v2
+          coverage: none
+
+      - name: Validate composer.json
+        run: composer validate --no-check-publish
+
+      - name: Cache Composer packages
+        uses: actions/cache@v4
+        with:
+          path: ~/.composer/cache/files
+          key: composer-${{ runner.os }}-${{ hashFiles('backend-php/composer.lock') }}
+          restore-keys: composer-${{ runner.os }}-
+
+      - name: Install dependencies (composer install)
+        run: composer install --no-interaction --no-progress --prefer-dist
+
+      - name: Syntax check (php -l)
+        run: |
+          find src public tests -name '*.php' -print0 | xargs -0 -n1 php -l
+          echo "Checked $(find src public tests -name '*.php' | wc -l) PHP files"
+
+      - name: Static analysis (PHPStan level 8)
+        run: vendor/bin/phpstan analyse --no-progress --memory-limit=512M --error-format=github
+
+      - name: Unit and feature tests (PHPUnit)
+        run: |
+          mkdir -p build
+          vendor/bin/phpunit --log-junit build/junit.xml --testdox
+
+      - name: Build production artifact (no dev dependencies)
+        run: |
+          composer install --no-dev --no-interaction --no-progress --prefer-dist --optimize-autoloader
+          tar -czf build/backend-php-${{ github.sha }}.tar.gz src public config data vendor composer.json composer.lock Dockerfile docker
+
+      - name: Upload artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: backend-php-build-${{ github.run_number }}
+          path: |
+            backend-php/build/junit.xml
+            backend-php/build/backend-php-*.tar.gz
+          retention-days: 14
