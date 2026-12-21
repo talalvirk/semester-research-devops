@@ -59,6 +59,8 @@ wildfire-ml-service-1   wildfire/ml-service:v1.0.0   "uvicorn app.main:ap…"   
 | integration-e2e.yml | #3, 2026-12-20 16:54 UTC (feature/ansible, a4be84c, pull_request) | success | e2e job passed | deploy job not run (pull request) |
 | integration-e2e.yml | **#4, 2026-12-20 16:55 UTC (main, 352c1c8 = merge of PR #2, push)** | **success** | job `e2e` success (16:55:09 to 16:56:24 UTC); job `deploy` success (16:56:31 to 16:56:44 UTC) | All deploy steps passed: Check deployment secrets, Configure SSH, Pull latest main and restart the stack on EC2, Verify public URL. Secrets used: EC2_HOST, EC2_USER, EC2_SSH_KEY. |
 
+- 2026-12-21 merges to main (observed via GitHub API): integration-e2e #10 (main c19e758) success; integration-e2e #13 (main 73c5720): job "Compose stack + E2E tests" success 02:41:42-02:43:01 UTC (79 s), job "Deploy to AWS EC2" success 02:43:08-02:43:21 UTC (13 s). Afterwards from outside: GET http://43.204.238.18/ 200 in 0.145 s; /api/health 200 in 0.142 s, {"status":"ok", database ok, ml_service ok (model 1.0.0), catalog ok (300 buildings)}.
+
 ## B4. AWS EC2
 - From the setup script output (2026-12-20): region **ap-south-1 (Mumbai)** (apt mirror `ap-south-1.ec2.archive.ubuntu.com`); Ubuntu release codename `resolute` (26.04); Docker Engine 5:29.10.2, docker-compose-plugin 5.8.1, buildx 0.39.1 from the official Docker apt repo; 4 GiB swap file added.
 - First deployment with `docker compose up -d --build` on EC2: `[+] Building 56.1s (53/53) FINISHED`; ml-service Healthy 8.3s, backend Healthy 12.4s, frontend Started 12.5s.

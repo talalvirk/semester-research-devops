@@ -26,9 +26,9 @@ Wind-aware features and spatial validation of wildfire building-damage predictio
 \title{\bfseries \boldmath \scititle}
 
 \author{
-[Author Name]$^{1\ast}$\\
-\small$^{1}$[Department, Institution, City, Country].\\
-\small$^\ast$Corresponding author. Email: [email].
+Muhammad Talal Virk$^{1\ast}$\\
+\small$^{1}$Department of Creative Technology, Air University, Islamabad, Pakistan.\\
+\small$^\ast$Corresponding author. Email: talalvirk2022@gmail.com.
 }
 
 \date{}
@@ -155,7 +155,7 @@ The stack runs on an Amazon EC2 \texttt{c7i-flex.large} instance (2 vCPU, 3.7\,G
 Ansible (ansible-core 2.20.1 with \texttt{community.docker} 5.0.4) runs on the EC2 host. The inventory \texttt{ansible/inventory.ini} lists the three running containers and connects to them with \texttt{community.docker.docker}, which executes commands through \texttt{docker exec} as root. The playbook \texttt{install\_monitoring.yml} installs and verifies \texttt{curl}, \texttt{htop} and \texttt{net-tools} in every container. Because the Alpine-based frontend has no Python interpreter, it uses \texttt{raw} tasks that first detect the package manager (\texttt{apk} or \texttt{apt}), then install only the packages that are missing, and report a change only when something was installed. The first run reported \texttt{ok=5 changed=1 failed=0} for each container; the second, and two further runs, reported \texttt{ok=5 changed=0 failed=0}, confirming idempotence. Packages installed this way exist only in the running containers and are restored by re-running the playbook after a container is recreated.
 
 \subsection*{Reproducibility}
-The dataset, preprocessing script, data dictionary, experiment configuration (seed 42, split file, feature lists, library versions), per-record predictions and the training script for the deployed model are stored in the project repository [REPOSITORY URL].
+The dataset, preprocessing script, data dictionary, experiment configuration (seed 42, split file, feature lists, library versions), per-record predictions and the training script for the deployed model are stored in the project repository \url{https://github.com/talalvirk/semester-research-devops}.
 
 % ---------------------------------------------------------------------------
 \clearpage
@@ -241,10 +241,10 @@ E2n & 0.642 $\pm$ 0.098 & 0.582 $\pm$ 0.067 & 0.644 $\pm$ 0.113 \\
 \bibliographystyle{sciencemag}
 
 \section*{Acknowledgments}
-\paragraph*{Funding:} [None / funding source.]
-\paragraph*{Author contributions:} [Author Name] designed the study, performed the analysis and wrote the manuscript.
+\paragraph*{Funding:} None.
+\paragraph*{Author contributions:} Muhammad Talal Virk designed the study, performed the analysis and wrote the manuscript.
 \paragraph*{Competing interests:} The author declares no competing interests.
-\paragraph*{Data and materials availability:} The CalDINS-derived dataset is from Bar \emph{et al.} \cite{bar2026explaining}. Code, configuration, split indices, per-record predictions and figures are available at [REPOSITORY URL].
+\paragraph*{Data and materials availability:} The CalDINS-derived dataset is from Bar \emph{et al.} \cite{bar2026explaining}. Code, configuration, split indices, per-record predictions and figures are available at \url{https://github.com/talalvirk/semester-research-devops}.
 
 \subsection*{Supplementary materials}
 Tables S1 and S2
@@ -255,7 +255,7 @@ Tables S1 and S2
 
 \begin{center}
 \section*{Supplementary Materials for\\ \scititle}
-[Author Name]
+Muhammad Talal Virk
 \end{center}
 
 \begin{table}[!ht]
