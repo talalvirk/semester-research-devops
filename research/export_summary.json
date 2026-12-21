@@ -1,0 +1,51 @@
+{
+  "versions": {
+    "python": "3.13.18",
+    "scikit-learn": "1.6.1",
+    "pandas": "2.2.3",
+    "numpy": "2.4.6"
+  },
+  "recomputed_from_exported_files": {
+    "E1": {
+      "n_features": 27,
+      "accuracy": 0.9308,
+      "auc": 0.9815
+    },
+    "E2": {
+      "n_features": 27,
+      "accuracy": 0.9318,
+      "auc": 0.9816
+    },
+    "E3d": {
+      "n_features": 24,
+      "accuracy": 0.9312,
+      "auc": 0.9809
+    },
+    "E1n": {
+      "n_features": 26,
+      "accuracy": 0.8992,
+      "auc": 0.9606
+    },
+    "E2n": {
+      "n_features": 26,
+      "accuracy": 0.899,
+      "auc": 0.9603
+    }
+  },
+  "grid_cells": 37,
+  "e1_construction": {
+    "variant": "CSV order, aspect -1 -> missing",
+    "identified_with": "research/colab_e1_variants.py",
+    "note": "First export built E1/E1n with shared+wind column order (0.9319/0.9817 and 0.8989/0.9605, not the paper). Column order affects RandomForest feature sampling; the original CSV column order with Aspect=-1 set to missing reproduces the paper exactly, and those predictions replaced the first E1/E1n files."
+  },
+  "mcnemar_from_exported_files": {
+    "E1_vs_E2": {
+      "E1_right_E2_wrong": 116,
+      "E1_wrong_E2_right": 147
+    },
+    "E1n_vs_E2n": {
+      "E1n_right_E2n_wrong": 162,
+      "E1n_wrong_E2n_right": 154
+    }
+  }
+}

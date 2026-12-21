@@ -41,6 +41,7 @@ The evaluation uses paired significance tests, ablation, spatial block cross-val
 - **Ablation:** removing any single engineered feature changes accuracy by ≤ ±0.04 pp. Removing all three costs −0.06 pp accuracy and −0.0007 AUC.
 - **Spatial validation:** the models beat the majority-class baseline in only 3 of 5 folds and 10 of 23 grid cells, mainly because the damage rate shifts between fires.
 - **Permutation importance:** CBFR dominates (ΔAUC 0.088). The alignment index ranks 23rd of 27 (0.0003).
+- **Reproducibility check (2026-12-21):** re-running the configuration in Colab (Python 3.13.18, scikit-learn 1.6.1) reproduced every random-split accuracy and AUC above and the McNemar counts (116/147). The split, spatial folds, per-record test predictions and configuration are in [`research/`](research/); `python research/check_export.py` verifies them.
 - **Deployed model:** a smaller forest (200 trees, `min_samples_leaf=3`) on the same split. Held-out accuracy 0.9259, ROC-AUC 0.9803 (`ml-service/models/model_card.json`).
 
 ## 2. Multi-technology architecture
@@ -163,6 +164,7 @@ backend-php/     PHP 8.3 API (Composer, PHPUnit, PHPStan, Dockerfile, .dockerign
 frontend/        Angular 22 UI (ESLint, Vitest, Dockerfile, nginx config)
 ml-service/      FastAPI inference service, trained model, training script, pytest
 dataset/         CalDins_Original.csv, data_dictionary.md, preprocessing/
+research/        experiment config, split indices, per-record predictions, Colab export cells, checker
 ansible/         inventory.ini, install_monitoring.yml, ansible.cfg
 e2e/             run_e2e.py end-to-end suite (used locally, in CI and against EC2)
 deploy/          ec2-setup.sh one-time server bootstrap
