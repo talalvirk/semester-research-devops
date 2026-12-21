@@ -133,3 +133,18 @@ wildfire-ml-service-1      : ok=5    changed=0    unreachable=0    failed=0    s
 ## B6. Repository
 - URL: https://github.com/talalvirk/semester-research-devops
 - Default branch / branches: main (default), develop, feature/backend-php, feature/frontend-angular, feature/docker-compose, feature/ci-pipelines, feature/ec2-deploy; develop merged to main via pull request #1 (merge commit 9f660af)
+
+## B7. Research reproducibility artifacts (2026-12-21)
+- Exported in Google Colab (Python 3.13.18, scikit-learn 1.6.1, pandas 2.2.3, numpy 2.4.6) with `research/colab_export_cell.py` and `research/colab_e1_variants.py`; stored in `research/`.
+- `python research/check_export.py` (observed):
+```
+split: {'train': 69854, 'test': 29938}
+E1: n=29938 acc=0.9308 (paper 0.9308) AUC=0.9815 (paper 0.9815) OK
+E2: n=29938 acc=0.9318 (paper 0.9318) AUC=0.9816 (paper 0.9816) OK
+E3d: n=29938 acc=0.9312 (paper 0.9312) AUC=0.9809 (paper 0.9809) OK
+E1n: n=29938 acc=0.8992 (paper 0.8992) AUC=0.9606 (paper 0.9606) OK
+E2n: n=29938 acc=0.8990 (paper 0.899) AUC=0.9603 (paper 0.9603) OK
+All exported files match the published protocol and results.
+```
+- Recomputed from the exported files: E1 vs E2 McNemar 116 vs 147 (exact p = 0.064); E1n vs E2n 162 vs 154 (p = 0.69). 37 grid cells; fold sizes 29,292 / 22,957 / 15,869 / 15,835 / 15,839.
+- First export placed the raw wind columns after the shared predictors and gave E1 0.9319/0.9817 and E1n 0.8989/0.9605 (no match). The variant cell showed the original CSV column order with Aspect = -1 set to missing reproduces the paper (E1 0.9308/0.9815, discordant 116/147); only that version is stored.

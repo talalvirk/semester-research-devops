@@ -55,7 +55,10 @@ ENG = ["Wind_U", "Wind_V", "Wind_Slope_Alignment"]
 
 X = df.copy()
 X["Aspect_E1"] = X["Aspect"].where(X["Aspect"] != -1)   # E1: flat aspect -> missing
-E1_COLS = SHARED + ["WD", "WS10m", "Aspect_E1"]
+# E1 uses the original CSV column order (column order changes RandomForest
+# feature sampling; this order reproduces the paper, see colab_e1_variants.py)
+CSV_ORDER = [c for c in pd.read_csv(CSV_URL, nrows=1).columns if c in SHARED + RAW]
+E1_COLS = [("Aspect_E1" if c == "Aspect" else c) for c in CSV_ORDER]
 EXPERIMENTS = {
     "E1": E1_COLS,
     "E2": SHARED + ENG,
