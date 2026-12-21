@@ -118,7 +118,11 @@ Failure isolation: the path filters mean a backend failure never triggers or mar
 - `integration-e2e` #1: e2e success; deploy **blocked** at the secrets check (EC2 not yet configured)
 - `integration-e2e` #4 on `main`: **e2e success → deploy success** (2026-12-20 16:55 UTC)
 
-Screenshots: `docs/screenshots/ci-backend-green.png`, `ci-frontend-green.png`, `ci-integration-e2e-green.png`.
+Screenshots:
+
+![backend-ci green](docs/screenshots/ci-backend-green.png)
+![frontend-ci green](docs/screenshots/ci-frontend-green.png)
+![integration-e2e: e2e then deploy](docs/screenshots/ci-integration-e2e-deploy.png)
 
 ## 5. AWS EC2 and Ansible proof
 
@@ -128,7 +132,11 @@ Screenshots: `docs/screenshots/ci-backend-green.png`, `ci-frontend-green.png`, `
 
 **Live checks** (2026-12-20): from outside, `GET /` and `GET /api/health` returned HTTP 200 in 0.13–0.32 s. `e2e/run_e2e.py --base-url http://43.204.238.18` gave **22/22 checks passed**. On the host, `/api/health` answered in 8–9 ms. `docker stats` memory use: frontend 11 MiB, backend 38 MiB, ml-service 357 MiB.
 
-Screenshots: `docs/screenshots/ec2-instance.png`, `ec2-security-group.png`, `live-login.png`, `live-prediction.png`, `live-api-health.png`.
+Screenshots:
+
+![Security Group inbound rules](docs/screenshots/ec2-security-group.png)
+![Live UI on the EC2 public IP](docs/screenshots/live-ui-ec2.png)
+![Live prediction (PHP API + ML service) on EC2](docs/screenshots/live-prediction.png)
 
 **Ansible** ([`ansible/inventory.ini`](ansible/inventory.ini), [`ansible/install_monitoring.yml`](ansible/install_monitoring.yml)): the control node is the EC2 host. Each running container is a target through `ansible_connection=community.docker.docker` (as root). Because `nginx:alpine` has no Python, the playbook uses `raw` tasks that check first and install only what is missing (`apt` for the Debian-based backend and ML images, `apk` for Alpine), with `changed_when` tied to an actual install. It then verifies that `curl`, `htop` and `netstat` run.
 
@@ -146,7 +154,10 @@ wildfire-backend-1         : ok=5    changed=0    unreachable=0    failed=0    s
 wildfire-frontend-1        : ok=5    changed=0    unreachable=0    failed=0    skipped=1
 wildfire-ml-service-1      : ok=5    changed=0    unreachable=0    failed=0    skipped=1
 ```
-Screenshots: `docs/screenshots/ansible-run1.png`, `ansible-run2.png`.
+Screenshots:
+
+![Ansible first run](docs/screenshots/ansible-run1.png)
+![Ansible second run (idempotent)](docs/screenshots/ansible-run2.png)
 
 ## 6. Research manuscript and citation
 
